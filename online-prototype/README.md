@@ -1,0 +1,10 @@
+# World Truck Navigation – Alpha 0.1
+Independent Android test app; upstream OsmAnd files remain unchanged. Foreground-only personal pilot. NOT certified or a substitute for road signs/approved navigation.
+
+- Android 8+, Java 17, Gradle 8.9, Android SDK 35. Build: gradle -p online-prototype :app:testDebugUnitTest :app:assembleDebug
+- Online raster map via osmdroid (temporary archived library), route via Valhalla public FOSSGIS demo (fair use, no guarantee), manual address search via Nominatim (no autocomplete). No route fallback to car. GPS only while foreground; manual start, conservative off-route detection and throttled reroute. Bulgarian TTS needs device voice.
+- Default 40 t / 4 m / 2.55 m / 16.5 m / 11.5 t / 5 axles; confirm real vehicle before calculating. ADR boolean is not a full tunnel-category or cargo compliance model.
+- GPS origin and destination sent to Valhalla; explicit address to Nominatim; map tile requests reveal viewed region to OSM. No account or tracking backend. Avoid private addresses in public test services.
+- Test only while stopped or in parallel to existing navigation; no guarantee of restriction coverage, traffic, ETA, lane guidance, weather closures, legal axle/tonnage limits, or turn accuracy. GPS matching is elementary; parallel roads/loops can mislead. Long routes may exceed demo limits. No background navigation, offline maps, Android Auto, live traffic or production readiness.
+- Attribution: © OpenStreetMap contributors (ODbL) https://www.openstreetmap.org/copyright ; Valhalla MIT https://github.com/valhalla/valhalla ; osmdroid Apache-2.0 https://github.com/osmdroid/osmdroid. Respect https://operations.osmfoundation.org/policies/tiles/ and https://operations.osmfoundation.org/policies/nominatim/ ; no bulk downloads or production traffic. Switch to own infrastructure before distribution.
+- Test matrix: coordinate and address input; 40/44t and max axle settings; no GPS; no internet; forbidden HGV road; low bridge; invalid profile; deviation; GPS loss; resume; Bulgarian TTS; long international route. Do not treat successful build as route validation.
