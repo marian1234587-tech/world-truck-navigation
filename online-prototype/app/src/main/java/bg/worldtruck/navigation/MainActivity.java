@@ -25,6 +25,7 @@ public class MainActivity extends Activity implements LocationListener {
  Routing.Route route;boolean navigating=false,follow=true,busy=false,voice=false;int generation=0,seg=0,next=1,off=0,announced=-1;double progress=0;
  long lastRequest=0,lastSearch=0;TextToSpeech tts;ExecutorService executor=Executors.newSingleThreadExecutor();
  static final int GPS=10;
+ final Handler watchdog=new Handler(Looper.getMainLooper()); boolean consent=false; final Runnable gpsWatch=new Runnable(){public void run(){if(navigating&&!fresh()){guide.setText("GPS сигналът е загубен — не следвай старата инструкция.");if(tts!=null)tts.stop();}watchdog.postDelayed(this,2000);}};
  @Override public void onCreate(Bundle b){super.onCreate(b);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
   Configuration.getInstance().setUserAgentValue(Routing.AGENT);
@@ -43,7 +44,7 @@ public class MainActivity extends Activity implements LocationListener {
   TextView attribution=label("© OpenStreetMap contributors • Valhalla / FOSSGIS • тестови услуги",12);attribution.setOnClickListener(v->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.openstreetmap.org/copyright"))));root.addView(attribution);setContentView(root);
   lm=(LocationManager)getSystemService(LOCATION_SERVICE);
   tts=new TextToSpeech(this,result->{if(result==TextToSpeech.SUCCESS){int code=tts.setLanguage(Locale.forLanguageTag("bg-BG"));voice=code>=TextToSpeech.LANG_AVAILABLE;if(!voice)status.setText("Няма български TTS глас. Текстовите инструкции остават.");}});
-  new AlertDialog.Builder(this).setTitle("Диагностична версия").setMessage("Тестовите сървъри получават въведените адреси и координатите за маршрут. Не изпращай поверителни адреси. Данните за ограничения може да са непълни. Не използвай като единствена навигация. Настрой профила само в покой.").setPositiveButton("Разбирам",(d,w)->startGps()).setNegativeButton("Изход",(d,w)->finish()).show();
+  new AlertDialog.Builder(this).setTitle("Диагностична версия").setMessage("Тестовите сървъри получават въведените адреси и координатите за маршрут. Не изпращай поверителни адреси. Данните за ограничения може да са непълни. Не използвай като единствена навигация. Настрой профила само в покой.").setPositiveButton("Разбирам",(d,w)->{consent=true;startGps();}).setNegativeButton("Изход",(d,w)->finish()).show();
  }
  boolean night=false;
  int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
@@ -90,8 +91,8 @@ public class MainActivity extends Activity implements LocationListener {
   double trigger=Math.max(100,Math.min(500,fix.getSpeed()*15));if(gap<=trigger&&announced!=next){announced=next;say(s.voice());}
  }
  void say(String s){if(voice&&tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"step-"+generation+"-"+next);}
- @Override protected void onResume(){super.onResume();if(map!=null)map.onResume();}
- @Override protected void onPause(){super.onPause();if(map!=null)map.onPause();if(lm!=null)lm.removeUpdates(this);if(navigating)stopNav();}
- @Override protected void onRestart(){super.onRestart();startGps();}
+ @Override protected void onResume(){super.onResume();if(map!=null)map.onResume();watchdog.removeCallbacks(gpsWatch);watchdog.post(gpsWatch);if(consent&&lm!=null&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)startGps();}
+ @Override protected void onPause(){super.onPause();watchdog.removeCallbacks(gpsWatch);if(map!=null)map.onPause();if(lm!=null)lm.removeUpdates(this);fix=null;if(navigating)stopNav();}
+ 
  @Override protected void onDestroy(){super.onDestroy();if(lm!=null)lm.removeUpdates(this);if(tts!=null)tts.shutdown();executor.shutdownNow();if(map!=null)map.onDetach();}
 }
